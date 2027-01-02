@@ -23,7 +23,10 @@ const money=n=>'$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFrac
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let cart={};try{cart=JSON.parse(localStorage.getItem('pp_cart')||'{}')}catch{}
-const qs=new URLSearchParams(location.search).get('products');
+const prm=new URLSearchParams(location.search),qs=prm.get('products');
+// De dónde viene el cliente (?origen=facebook | instagram): se recuerda mientras navega y va al inicio del mensaje
+const ORIG={facebook:'Facebook',instagram:'Instagram',fb:'Facebook',ig:'Instagram'};let origen='';
+try{const o=(prm.get('origen')||'').toLowerCase();if(ORIG[o])sessionStorage.setItem('pp_origen',ORIG[o]);origen=sessionStorage.getItem('pp_origen')||''}catch{}
 if(qs){cart={};qs.split(',').forEach(x=>{const[i,c]=x.split(':');const id=decodeURIComponent(i||'');if(P.has(id)&&P.get(id).a)cart[id]=Math.max(1,Math.min(999,parseInt(c,10)||1))});history.replaceState(null,'',location.pathname)}
 for(const id in cart)if(!P.has(id)||!P.get(id).a)delete cart[id];
 const guardar=()=>{try{localStorage.setItem('pp_cart',JSON.stringify(cart))}catch{}};
@@ -40,7 +43,7 @@ $('#q').oninput=dibujar;$('#g').onchange=dibujar;
 $('#ver').onclick=()=>{const L=lineas(),t=L.reduce((s,x)=>s+x.c*x.p.p,0);$('#items').innerHTML=L.map(x=>'<div class="li"><span>'+x.c+' × '+esc(x.p.n)+'</span><b>'+money(x.c*x.p.p)+'</b></div>').join('')+'<div class="li"><b>Total</b><b>'+money(t)+'</b></div>';$('#m').classList.add('on')};
 $('#cerrar').onclick=()=>$('#m').classList.remove('on');
 $('#enviar').onclick=()=>{const L=lineas();if(!L.length)return;const t=L.reduce((s,x)=>s+x.c*x.p.p,0),nom=$('#nom').value.trim();
- const txt='Hola, quiero hacer este pedido:\n'+L.map(x=>'• '+x.c+' × '+x.p.n+' — '+money(x.c*x.p.p)).join('\n')+'\nTotal: '+money(t)+(nom?'\nNombre: '+nom:'');
+ const txt='Hola, quiero hacer este pedido (desde '+(origen||'la página')+'):\n'+L.map(x=>'• '+x.c+' × '+x.p.n+' — '+money(x.c*x.p.p)).join('\n')+'\nTotal: '+money(t)+(nom?'\nNombre: '+nom:'');
  if(!D.tel){alert('Este catálogo aún no tiene número de WhatsApp');return}window.open('https://wa.me/'+D.tel+'?text='+encodeURIComponent(txt),'_blank')};
 dibujar();
 </script></body></html>
